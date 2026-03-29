@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>威士忌世界产区地图</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080b12;
+      --panel: rgba(14, 18, 28, 0.9);
+      --panel-border: rgba(255, 255, 255, 0.08);
+      --text: #f5f7fb;
+      --muted: #a5afc1;
+      --accent: #d2a85a;
+      --accent-strong: #f1c477;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(210, 168, 90, 0.18), transparent 32%),
+        linear-gradient(180deg, #090d15 0%, #05070c 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    .layout {
+      width: min(1200px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 36px;
+    }
+
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .hero-copy {
+      max-width: 720px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--accent-strong);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.08;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .info-panel {
+      min-width: 260px;
+      padding: 18px 20px;
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .info-panel strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--accent-strong);
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .info-panel span {
+      display: block;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .audio-control {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      background: rgba(10, 14, 22, 0.8);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+    }
+
+    .audio-control:hover {
+      background: rgba(18, 24, 36, 0.95);
+      border-color: rgba(255, 255, 255, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .audio-control strong {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .audio-control span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .map-shell {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--panel-border);
+      border-radius: 26px;
+      background: rgba(8, 11, 18, 0.72);
+      box-shadow: var(--shadow);
+    }
+
+    #map {
+      width: 100%;
+      height: 72vh;
+      min-height: 620px;
+    }
+
+    .legend {
+      position: absolute;
+      left: 18px;
+      bottom: 18px;
+      z-index: 500;
+      max-width: 280px;
+      padding: 14px 16px;
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      background: rgba(10, 14, 22, 0.86);
+      backdrop-filter: blur(14px);
+    }
+
+    .legend-title {
+      margin-bottom: 8px;
+      color: var(--accent-strong);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .legend p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    #map canvas {
+      display: block;
+    }
+
+    .globe-region-marker {
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      background: rgba(10, 14, 22, 0.88);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      color: #f5f7fb;
+      font-size: 13px;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+      pointer-events: auto;
+    }
+
+    .globe-region-marker:hover {
+      transform: translateY(-1px) scale(1.03);
+      background: rgba(18, 24, 36, 0.96);
+      border-color: rgba(241, 196, 119, 0.5);
+    }
+
+    .globe-region-marker.is-active {
+      color: #0d1220;
+      background: #f1c477;
+      border-color: rgba(255, 242, 198, 0.85);
+    }
+
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 550;
+      background: rgba(2, 4, 10, 0.48);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .region-drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      z-index: 600;
+      display: flex;
+      flex-direction: column;
+      width: min(380px, 100%);
+      height: 100%;
+      padding: 22px;
+      border-left: 1px solid var(--panel-border);
+      background: rgba(10, 14, 22, 0.95);
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(18px);
+      transform: translateX(100%);
+      transition: transform 260ms ease;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .region-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .drawer-eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent-strong);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.1;
+    }
+
+    .drawer-close {
+      flex: 0 0 auto;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .drawer-close:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .drawer-intro {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .drawer-section {
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .drawer-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .drawer-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #d7deed;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .drawer-value {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .radar-wrap {
+      position: relative;
+      margin-top: 6px;
+    }
+
+    .radar-canvas {
+      display: block;
+      width: 100%;
+      max-width: 300px;
+      margin: 0 auto;
+    }
+
+    .radar-scores {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+      margin-top: 14px;
+    }
+
+    .radar-score {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .radar-score strong {
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .drawer-empty {
+      margin: auto 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    @media (max-width: 768px) {
+      .layout {
+        width: min(100%, calc(100% - 20px));
+        padding-top: 72px;
+        padding-bottom: 20px;
+      }
+
+      .audio-control {
+        top: max(12px, env(safe-area-inset-top));
+        right: 12px;
+        left: 12px;
+        justify-content: space-between;
+        width: auto;
+        padding: 10px 14px;
+      }
+
+      .hero {
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .hero-copy,
+      .info-panel {
+        width: 100%;
+        max-width: none;
+      }
+
+      h1 {
+        margin-top: 10px;
+        font-size: clamp(28px, 9vw, 40px);
+      }
+
+      .hero p {
+        font-size: 14px;
+        line-height: 1.65;
+      }
+
+      .info-panel {
+        min-width: 0;
+        padding: 16px;
+        border-radius: 18px;
+      }
+
+      .map-shell {
+        border-radius: 22px;
+      }
+
+      #map {
+        height: 62vh;
+        min-height: 460px;
+      }
+
+      .legend {
+        top: 14px;
+        left: 14px;
+        bottom: auto;
+        max-width: none;
+        padding: 12px 14px;
+        border-radius: 16px;
+      }
+
+      .region-drawer {
+        width: 100%;
+        top: auto;
+        bottom: 0;
+        height: min(72%, 560px);
+        padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+        border-left: none;
+        border-top: 1px solid var(--panel-border);
+        border-radius: 22px 22px 0 0;
+        box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.42);
+        transform: translateY(100%);
+      }
+
+      .region-drawer.is-open {
+        transform: translateY(0);
+      }
+
+      .drawer-header {
+        position: sticky;
+        top: -18px;
+        z-index: 2;
+        padding-top: 6px;
+        background: linear-gradient(180deg, rgba(10, 14, 22, 0.98) 0%, rgba(10, 14, 22, 0.9) 85%, rgba(10, 14, 22, 0) 100%);
+      }
+
+      .drawer-title {
+        font-size: 24px;
+      }
+
+      .drawer-intro,
+      .drawer-value {
+        font-size: 13px;
+      }
+
+      .drawer-section {
+        margin-bottom: 14px;
+        padding: 12px 14px;
+        border-radius: 14px;
+      }
+
+      .radar-canvas {
+        max-width: 240px;
+      }
+
+      .radar-scores {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .layout {
+        width: min(100%, calc(100% - 16px));
+        padding-top: 68px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.06em;
+      }
+
+      h1 {
+        font-size: clamp(26px, 8.6vw, 34px);
+      }
+
+      .audio-control {
+        padding: 9px 12px;
+      }
+
+      .audio-control strong {
+        font-size: 12px;
+      }
+
+      .audio-control span {
+        max-width: 140px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 11px;
+        text-align: right;
+      }
+
+      #map {
+        height: 58vh;
+        min-height: 420px;
+      }
+
+      .legend-title {
+        font-size: 13px;
+      }
+
+      .legend p {
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .region-drawer {
+        height: min(76%, 600px);
+        padding: 16px 14px calc(14px + env(safe-area-inset-bottom));
+      }
+
+      .drawer-close {
+        width: 38px;
+        height: 38px;
+      }
+
+      .radar-canvas {
+        max-width: 220px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="audio-control" id="audioToggle" type="button" aria-pressed="false" aria-label="切换背景音乐">
+    <strong id="audioLabel">背景音乐</strong>
+    <span id="audioStatus">尝试自动播放</span>
+  </button>
+
+  <main class="layout">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">Whisky Regions Explorer</div>
+        <h1>威士忌世界产区地图</h1>
+        <p>
+          从苏格兰泥煤海风，到日本细腻花果，再到台湾高温熟成，
+          点击地图上的产区标记，查看各大威士忌核心产区的代表品牌与风味特征。
+        </p>
+      </div>
+      <aside class="info-panel">
+        <strong>使用方式</strong>
+        <span>拖动旋转 3D 地球，滚轮缩放，点击产区高亮点位即可查看介绍卡片。</span>
+      </aside>
+    </section>
+
+    <section class="map-shell">
+      <div id="map" aria-label="威士忌世界主要产区地图"></div>
+      <div class="drawer-backdrop" id="drawerBackdrop"></div>
+      <aside class="region-drawer" id="regionDrawer" aria-hidden="true">
+        <div class="drawer-header">
+          <div>
+            <p class="drawer-eyebrow" id="drawerRegion">Whisky Region</p>
+            <h2 class="drawer-title" id="drawerTitle">点击一个产区</h2>
+          </div>
+          <button class="drawer-close" id="drawerClose" type="button" aria-label="关闭详情">
+            ×
+          </button>
+        </div>
+        <p class="drawer-intro" id="drawerIntro">
+          选择地图上的任一威士忌产区，即可在这里查看代表品牌与风味特征。
+        </p>
+        <div class="drawer-section">
+          <span class="drawer-label">代表品牌</span>
+          <div class="drawer-value" id="drawerBrands">等待选择</div>
+        </div>
+        <div class="drawer-section">
+          <span class="drawer-label">风味特征</span>
+          <div class="drawer-value" id="drawerFlavor">等待选择</div>
+        </div>
+        <div class="drawer-section">
+          <span class="drawer-label">风味雷达图</span>
+          <div class="radar-wrap">
+            <canvas
+              class="radar-canvas"
+              id="flavorRadar"
+              width="300"
+              height="300"
+              aria-label="产区风味雷达图"
+            ></canvas>
+          </div>
+          <div class="radar-scores" id="radarScores"></div>
+        </div>
+      </aside>
+      <div class="legend">
+        <div class="legend-title">6 个主要产区</div>
+        <p>苏格兰、爱尔兰、美国、加拿大、日本、台湾</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/globe.gl"></script>
+  <script>
+    const regions = [
+      {
+        name: "苏格兰",
+        region: "Scottish Highlands & Islands",
+        coords: [56.4907, -4.2026],
+        brands: "Macallan、Lagavulin、Glenfiddich、Talisker",
+        flavor: "层次复杂，常见蜂蜜、麦芽、果干、海风与泥煤烟熏；不同子产区风格差异明显。",
+        radar: {
+          "烟熏": 9,
+          "甜": 6,
+          "果香": 6,
+          "麦芽": 8,
+          "辛辣": 5
+        }
+      },
+      {
+        name: "爱尔兰",
+        region: "Ireland",
+        coords: [53.4129, -8.2439],
+        brands: "Jameson、Redbreast、Bushmills、Teeling",
+        flavor: "通常更柔顺轻盈，带有谷物甜感、青苹果、香草与细致香料，三次蒸馏风格很有代表性。",
+        radar: {
+          "烟熏": 2,
+          "甜": 7,
+          "果香": 6,
+          "麦芽": 5,
+          "辛辣": 4
+        }
+      },
+      {
+        name: "美国",
+        region: "Kentucky & Tennessee",
+        coords: [37.8393, -84.2700],
+        brands: "Maker's Mark、Wild Turkey、Jack Daniel's、Buffalo Trace",
+        flavor: "以波本和田纳西威士忌为代表，常见焦糖、香草、烘烤橡木、玉米甜香与辛香料。",
+        radar: {
+          "烟熏": 3,
+          "甜": 9,
+          "果香": 5,
+          "麦芽": 4,
+          "辛辣": 7
+        }
+      },
+      {
+        name: "加拿大",
+        region: "Canadian Whisky Belt",
+        coords: [43.6532, -79.3832],
+        brands: "Crown Royal、Canadian Club、Lot No. 40、Forty Creek",
+        flavor: "风格清爽顺口，常带黑麦辛香、太妃糖、谷物甜感与轻柔木质调，易饮性很强。",
+        radar: {
+          "烟熏": 2,
+          "甜": 6,
+          "果香": 4,
+          "麦芽": 5,
+          "辛辣": 6
+        }
+      },
+      {
+        name: "日本",
+        region: "Japanese Distilling Regions",
+        coords: [35.6762, 139.6503],
+        brands: "Yamazaki、Hakushu、Nikka、Chichibu",
+        flavor: "细腻平衡，常见花香、梨子、蜂蜜、檀木与清雅烟熏，强调精致感与和谐度。",
+        radar: {
+          "烟熏": 4,
+          "甜": 6,
+          "果香": 8,
+          "麦芽": 6,
+          "辛辣": 3
+        }
+      },
+      {
+        name: "台湾",
+        region: "Taiwan",
+        coords: [25.0330, 121.5654],
+        brands: "Kavalan、Omar",
+        flavor: "高温高湿环境带来快速熟成，酒体饱满，常出现热带水果、奶油、香草与甜香橡木。",
+        radar: {
+          "烟熏": 2,
+          "甜": 8,
+          "果香": 9,
+          "麦芽": 5,
+          "辛辣": 4
+        }
+      }
+    ];
+
+    const globeEl = document.getElementById("map");
+    const drawer = document.getElementById("regionDrawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const drawerClose = document.getElementById("drawerClose");
+    const drawerRegion = document.getElementById("drawerRegion");
+    const drawerTitle = document.getElementById("drawerTitle");
+    const drawerIntro = document.getElementById("drawerIntro");
+    const drawerBrands = document.getElementById("drawerBrands");
+    const drawerFlavor = document.getElementById("drawerFlavor");
+    const audioToggle = document.getElementById("audioToggle");
+    const audioLabel = document.getElementById("audioLabel");
+    const audioStatus = document.getElementById("audioStatus");
+    const flavorRadar = document.getElementById("flavorRadar");
+    const radarScores = document.getElementById("radarScores");
+    const radarCtx = flavorRadar.getContext("2d");
+    const radarLabels = ["烟熏", "甜", "果香", "麦芽", "辛辣"];
+    let activeRegionName = null;
+    let audioContext = null;
+    let masterGain = null;
+    let ambienceInterval = null;
+    let isMusicPlaying = false;
+    let globe = null;
+
+    const buildGlobeData = () => regions.map((item) => ({
+      ...item,
+      lat: item.coords[0],
+      lng: item.coords[1],
+      isActive: item.name === activeRegionName
+    }));
+
+    const resizeGlobe = () => {
+      if (!globe) {
+        return;
+      }
+
+      globe
+        .width(globeEl.clientWidth)
+        .height(globeEl.clientHeight);
+    };
+
+    const syncGlobeData = () => {
+      if (!globe) {
+        return;
+      }
+
+      const data = buildGlobeData();
+      globe.pointsData(data);
+      globe.htmlElementsData(data);
+    };
+
+    const createRegionMarker = (item) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = `globe-region-marker${item.isActive ? " is-active" : ""}`;
+      el.textContent = item.name;
+      el.setAttribute("aria-label", `查看${item.name}产区详情`);
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        openDrawer(item);
+      });
+      return el;
+    };
+
+    globe = Globe()(globeEl)
+      .width(globeEl.clientWidth)
+      .height(globeEl.clientHeight)
+      .backgroundColor("rgba(0,0,0,0)")
+      .backgroundImageUrl("https://unpkg.com/three-globe/example/img/night-sky.png")
+      .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-night.jpg")
+      .bumpImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png")
+      .showAtmosphere(true)
+      .atmosphereColor("#4da6ff")
+      .atmosphereAltitude(0.16)
+      .showGraticules(true)
+      .pointsMerge(false)
+      .pointsTransitionDuration(350)
+      .pointLat("lat")
+      .pointLng("lng")
+      .pointColor((d) => d.isActive ? "#fff2c6" : "#d2a85a")
+      .pointAltitude((d) => d.isActive ? 0.24 : 0.16)
+      .pointRadius((d) => d.isActive ? 0.5 : 0.36)
+      .pointLabel((d) => `
+        <div style="padding:8px 10px;background:rgba(10,14,22,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:12px;color:#f5f7fb;">
+          <strong style="display:block;color:#f1c477;margin-bottom:4px;">${d.name}</strong>
+          <span style="font-size:12px;color:#a5afc1;">${d.region}</span>
+        </div>
+      `)
+      .htmlElementsData(buildGlobeData())
+      .htmlLat("lat")
+      .htmlLng("lng")
+      .htmlAltitude((d) => d.isActive ? 0.28 : 0.2)
+      .htmlElement((d) => createRegionMarker(d))
+      .onPointClick((point) => openDrawer(point))
+      .onPointHover((point) => {
+        globeEl.style.cursor = point ? "pointer" : "grab";
+      });
+
+    globe.pointOfView({ lat: 24, lng: 18, altitude: 2.15 });
+    globe.controls().autoRotate = true;
+    globe.controls().autoRotateSpeed = 0.32;
+    globe.controls().enablePan = false;
+    globe.controls().enableDamping = true;
+    globe.controls().dampingFactor = 0.08;
+
+    const renderRadarScoreList = (radar) => {
+      radarScores.innerHTML = radarLabels
+        .map((label) => `<div class="radar-score"><span>${label}</span><strong>${radar[label]}/10</strong></div>`)
+        .join("");
+    };
+
+    const drawRadar = (radar) => {
+      const width = flavorRadar.width;
+      const height = flavorRadar.height;
+      const centerX = width / 2;
+      const centerY = height / 2;
+      const levels = 5;
+      const radius = 102;
+
+      radarCtx.clearRect(0, 0, width, height);
+      radarCtx.save();
+      radarCtx.translate(0.5, 0.5);
+
+      for (let level = 1; level <= levels; level += 1) {
+        const levelRadius = (radius / levels) * level;
+        radarCtx.beginPath();
+
+        radarLabels.forEach((_, index) => {
+          const angle = (-Math.PI / 2) + (Math.PI * 2 * index / radarLabels.length);
+          const x = centerX + Math.cos(angle) * levelRadius;
+          const y = centerY + Math.sin(angle) * levelRadius;
+          if (index === 0) {
+            radarCtx.moveTo(x, y);
+          } else {
+            radarCtx.lineTo(x, y);
+          }
+        });
+
+        radarCtx.closePath();
+        radarCtx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+        radarCtx.lineWidth = 1;
+        radarCtx.stroke();
+      }
+
+      radarLabels.forEach((label, index) => {
+        const angle = (-Math.PI / 2) + (Math.PI * 2 * index / radarLabels.length);
+        const axisX = centerX + Math.cos(angle) * radius;
+        const axisY = centerY + Math.sin(angle) * radius;
+
+        radarCtx.beginPath();
+        radarCtx.moveTo(centerX, centerY);
+        radarCtx.lineTo(axisX, axisY);
+        radarCtx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        radarCtx.stroke();
+
+        const labelX = centerX + Math.cos(angle) * (radius + 22);
+        const labelY = centerY + Math.sin(angle) * (radius + 22);
+        radarCtx.fillStyle = "#d7deed";
+        radarCtx.font = '13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        radarCtx.textAlign = labelX < centerX - 6 ? "right" : labelX > centerX + 6 ? "left" : "center";
+        radarCtx.textBaseline = labelY < centerY - 6 ? "bottom" : labelY > centerY + 6 ? "top" : "middle";
+        radarCtx.fillText(label, labelX, labelY);
+      });
+
+      radarCtx.beginPath();
+      radarLabels.forEach((label, index) => {
+        const value = radar[label] / 10;
+        const angle = (-Math.PI / 2) + (Math.PI * 2 * index / radarLabels.length);
+        const x = centerX + Math.cos(angle) * radius * value;
+        const y = centerY + Math.sin(angle) * radius * value;
+        if (index === 0) {
+          radarCtx.moveTo(x, y);
+        } else {
+          radarCtx.lineTo(x, y);
+        }
+      });
+      radarCtx.closePath();
+      radarCtx.fillStyle = "rgba(210, 168, 90, 0.26)";
+      radarCtx.strokeStyle = "#f1c477";
+      radarCtx.lineWidth = 2;
+      radarCtx.fill();
+      radarCtx.stroke();
+
+      radarLabels.forEach((label, index) => {
+        const value = radar[label] / 10;
+        const angle = (-Math.PI / 2) + (Math.PI * 2 * index / radarLabels.length);
+        const x = centerX + Math.cos(angle) * radius * value;
+        const y = centerY + Math.sin(angle) * radius * value;
+        radarCtx.beginPath();
+        radarCtx.arc(x, y, 4, 0, Math.PI * 2);
+        radarCtx.fillStyle = "#f6d08a";
+        radarCtx.fill();
+        radarCtx.strokeStyle = "#fff8e1";
+        radarCtx.lineWidth = 1.5;
+        radarCtx.stroke();
+      });
+
+      radarCtx.restore();
+    };
+
+    const renderRadar = (radar) => {
+      drawRadar(radar);
+      renderRadarScoreList(radar);
+    };
+
+    const updateAudioUi = (status, playing) => {
+      audioStatus.textContent = status;
+      audioLabel.textContent = playing ? "背景音乐已开" : "背景音乐";
+      audioToggle.setAttribute("aria-pressed", String(playing));
+    };
+
+    const ensureAudioEngine = () => {
+      if (audioContext) {
+        return;
+      }
+
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        updateAudioUi("当前浏览器不支持", false);
+        return;
+      }
+
+      audioContext = new AudioContextClass();
+      masterGain = audioContext.createGain();
+      masterGain.gain.value = 0.05;
+      masterGain.connect(audioContext.destination);
+    };
+
+    const playTone = (frequency, startTime, duration, type, gainValue) => {
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+
+      gainNode.gain.setValueAtTime(0.0001, startTime);
+      gainNode.gain.exponentialRampToValueAtTime(gainValue, startTime + 0.12);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(masterGain);
+
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration + 0.05);
+    };
+
+    const triggerAmbience = () => {
+      const start = audioContext.currentTime + 0.03;
+      const melody = [293.66, 349.23, 392.0, 440.0];
+      const base = [146.83, 174.61, 196.0, 220.0];
+      const seed = Math.floor((audioContext.currentTime * 10) % melody.length);
+
+      playTone(base[seed], start, 2.8, "sine", 0.12);
+      playTone(base[(seed + 2) % base.length], start + 0.16, 2.4, "triangle", 0.06);
+      playTone(melody[(seed + 1) % melody.length], start + 0.5, 1.2, "triangle", 0.08);
+      playTone(melody[(seed + 2) % melody.length], start + 1.2, 1.1, "sine", 0.05);
+    };
+
+    const startMusic = async (manual = false) => {
+      try {
+        ensureAudioEngine();
+        if (!audioContext || !masterGain) {
+          return false;
+        }
+
+        if (audioContext.state === "suspended") {
+          await audioContext.resume();
+        }
+
+        if (!ambienceInterval) {
+          triggerAmbience();
+          ambienceInterval = window.setInterval(triggerAmbience, 2600);
+        }
+
+        isMusicPlaying = true;
+        updateAudioUi("轻音乐播放中", true);
+        return true;
+      } catch (error) {
+        isMusicPlaying = false;
+        updateAudioUi(manual ? "点击后仍被拦截" : "浏览器拦截，点此开启", false);
+        return false;
+      }
+    };
+
+    const stopMusic = async () => {
+      if (ambienceInterval) {
+        window.clearInterval(ambienceInterval);
+        ambienceInterval = null;
+      }
+
+      if (audioContext && audioContext.state === "running") {
+        await audioContext.suspend();
+      }
+
+      isMusicPlaying = false;
+      updateAudioUi("已关闭", false);
+    };
+
+    const openDrawer = (item) => {
+      activeRegionName = item.name;
+      syncGlobeData();
+
+      drawerRegion.textContent = item.region;
+      drawerTitle.textContent = item.name;
+      drawerIntro.textContent = `${item.name}是世界威士忌版图中的重要产区之一，拥有鲜明的地域风格与酿造个性。`;
+      drawerBrands.textContent = item.brands;
+      drawerFlavor.textContent = item.flavor;
+      renderRadar(item.radar);
+
+      if (globe) {
+        globe.pointOfView({
+          lat: item.coords[0],
+          lng: item.coords[1],
+          altitude: 1.45
+        }, 1000);
+      }
+
+      drawer.classList.add("is-open");
+      drawerBackdrop.classList.add("is-open");
+      drawer.setAttribute("aria-hidden", "false");
+    };
+
+    const closeDrawer = () => {
+      activeRegionName = null;
+      syncGlobeData();
+
+      drawer.classList.remove("is-open");
+      drawerBackdrop.classList.remove("is-open");
+      drawer.setAttribute("aria-hidden", "true");
+    };
+
+    drawerClose.addEventListener("click", closeDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeDrawer();
+      }
+    });
+
+    audioToggle.addEventListener("click", async () => {
+      if (isMusicPlaying) {
+        await stopMusic();
+      } else {
+        await startMusic(true);
+      }
+    });
+
+    window.addEventListener("pointerdown", () => {
+      if (!isMusicPlaying) {
+        startMusic(false);
+      }
+    }, { once: true });
+
+    window.addEventListener("resize", () => {
+      resizeGlobe();
+    });
+
+    renderRadar({
+      "烟熏": 0,
+      "甜": 0,
+      "果香": 0,
+      "麦芽": 0,
+      "辛辣": 0
+    });
+
+    startMusic(false);
+  </script>
+</body>
+</html>
